@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trikalaa Scanner – Angel One</title>
+  <meta name="description" content="Real-time volume spike scanner for NSE stocks powered by Angel One SmartAPI." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ── DEMO BANNER ─────────────────────────────────────────────────────────── -->
+<div id="demo-banner" class="demo-banner hidden">
+  <span class="demo-icon">🎭</span>
+  <strong>DEMO MODE</strong> — Add your Angel One credentials to <code>proxy/.env</code> to switch to live data.
+  <button id="dismiss-demo" class="btn-dismiss">✕</button>
+</div>
+
+<!-- ── HEADER ──────────────────────────────────────────────────────────────── -->
+<header class="header">
+  <div class="header-brand">
+    <img src="logo.png" alt="Trikalaa Logo" style="height: 26px; width: auto; display: block;" onerror="this.onerror=null; this.outerHTML='<div class=\'brand-icon\'><svg width=\'22\' height=\'22\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2.2\'><polyline points=\'22 7 13.5 15.5 8.5 10.5 2 17\'></polyline><polyline points=\'16 7 22 7 22 13\'></polyline></svg></div><div class=\'brand-text\'><span class=\'brand-name\'>Trikalaa</span> <span class=\'brand-sub\'>Scanner</span></div>'">
+  </div>
+
+  <div class="header-controls">
+    <!-- Timeframe selector -->
+    <div class="tf-selector" id="tf-selector" role="group" aria-label="Timeframe">
+      <button class="tf-btn" data-tf="1m">1m</button>
+      <button class="tf-btn active" data-tf="5m">5m</button>
+      <button class="tf-btn" data-tf="15m">15m</button>
+      <button class="tf-btn" data-tf="30m">30m</button>
+      <button class="tf-btn" data-tf="1hr">1hr</button>
+      <button class="tf-btn" data-tf="4hr">4hr</button>
+      <button class="tf-btn" data-tf="1day">1D</button>
+    </div>
+
+    <!-- Threshold control -->
+    <div class="threshold-control">
+      <label for="threshold-slider" class="ctrl-label">Spike ≥</label>
+      <input type="range" id="threshold-slider" min="1.5" max="10" step="0.5" value="2" />
+      <span id="threshold-value" class="ctrl-value">2.0×</span>
+    </div>
+
+    <!-- Auto-refresh toggle -->
+    <div class="refresh-control">
+      <label class="toggle-label">
+        <input type="checkbox" id="auto-refresh" checked />
+        <span class="toggle-track"><span class="toggle-knob"></span></span>
+        <span class="ctrl-label">Auto</span>
+      </label>
+    </div>
+
+    <!-- Scan button -->
+    <button id="scan-btn" class="btn-scan">
+      <span class="scan-icon">⚡</span>
+      <span>Scan</span>
+    </button>
+  </div>
+
+  <div class="header-status">
+    <div id="connection-badge" class="badge badge-offline">
+      <span class="badge-dot"></span>
+      <span id="connection-label">Connecting…</span>
+    </div>
+    <span id="last-scan-time" class="status-time">—</span>
+  </div>
+</header>
+
+<!-- ── MAIN LAYOUT ─────────────────────────────────────────────────────────── -->
+<main class="layout">
+
+  <!-- LEFT: Watchlist panel -->
+  <aside class="panel watchlist-panel" id="watchlist-panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Watchlist</h2>
+      <button id="toggle-watchlist" class="btn-icon" title="Collapse">‹</button>
+    </div>
+
+    <!-- Cap tabs -->
+    <div class="cap-tabs" id="cap-tabs" role="tablist">
+      <button class="cap-tab active" data-cap="large_cap" role="tab">Large</button>
+      <button class="cap-tab" data-cap="mid_cap" role="tab">Mid</button>
+      <button class="cap-tab" data-cap="small_cap" role="tab">Small</button>
+      <button class="cap-tab" data-cap="custom" role="tab">Custom</button>
+    </div>
+
+    <!-- Symbol list -->
+    <div class="symbol-list" id="symbol-list" role="list">
+      <!-- Dynamically rendered -->
+    </div>
+
+    <!-- Add custom symbol -->
+    <div class="add-symbol-row">
+      <input type="text" id="add-symbol-input" class="symbol-input" placeholder="NSE symbol…" maxlength="20" />
+      <button id="add-symbol-btn" class="btn-add" title="Add symbol">+</button>
+    </div>
+  </aside>
+
+  <!-- CENTER: Scanner table -->
+  <section class="panel scanner-panel" id="scanner-panel">
+    <div class="panel-header">
+      <h2 class="panel-title">
+        Volume Spikes
+        <span id="result-count" class="count-badge">0</span>
+      </h2>
+      <div class="scanner-meta">
+        <span id="scan-interval-label" class="meta-pill">5m</span>
+        <span id="scan-threshold-label" class="meta-pill">≥ 2.0×</span>
+        <span id="scan-symbol-count" class="meta-pill">0 symbols</span>
+      </div>
+    </div>
+
+    <!-- Scanning overlay -->
+    <div id="scanning-overlay" class="scanning-overlay hidden">
+      <div class="scan-spinner"></div>
+      <span>Scanning…</span>
+    </div>
+
+    <!-- Results table -->
+    <div class="table-wrapper">
+      <table id="scan-table" class="scan-table">
+        <thead>
+          <tr>
+            <th class="sortable" data-col="symbol">Symbol <span class="sort-icon">↕</span></th>
+            <th class="sortable" data-col="ltp">LTP <span class="sort-icon">↕</span></th>
+            <th class="sortable" data-col="change_pct">Chg% <span class="sort-icon">↕</span></th>
+            <th class="sortable" data-col="volume">Volume <span class="sort-icon">↕</span></th>
+            <th class="sortable" data-col="avg_volume">Avg Vol <span class="sort-icon">↕</span></th>
+            <th class="sortable active" data-col="spike_ratio">Spike Ratio <span class="sort-icon">↓</span></th>
+          </tr>
+        </thead>
+        <tbody id="scan-tbody">
+          <tr class="placeholder-row">
+            <td colspan="6">
+              <div class="empty-state">
+                <span class="empty-icon">📊</span>
+                <p>Press <strong>Scan</strong> to detect volume spikes</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- RIGHT: Chart panel -->
+  <aside class="panel chart-panel" id="chart-panel">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title" id="chart-symbol-name">Select a stock</h2>
+        <span id="chart-interval-label" class="meta-pill" style="margin-top:4px;display:inline-block;">—</span>
+      </div>
+      <div class="chart-ltp-block">
+        <span id="chart-ltp" class="chart-ltp">—</span>
+        <span id="chart-change" class="chart-change">—</span>
+      </div>
+    </div>
+    <div class="chart-area">
+      <canvas id="volume-chart"></canvas>
+    </div>
+    <div class="chart-info-row">
+      <div class="chart-stat">
+        <span class="stat-label">Volume</span>
+        <span class="stat-val" id="info-volume">—</span>
+      </div>
+      <div class="chart-stat">
+        <span class="stat-label">Avg Volume</span>
+        <span class="stat-val" id="info-avg-vol">—</span>
+      </div>
+      <div class="chart-stat">
+        <span class="stat-label">Spike Ratio</span>
+        <span class="stat-val" id="info-spike-ratio">—</span>
+      </div>
+    </div>
+    <div class="chart-placeholder" id="chart-placeholder">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".3">
+        <rect x="2" y="3" width="4" height="18" rx="1"></rect>
+        <rect x="9" y="8" width="4" height="13" rx="1"></rect>
+        <rect x="16" y="5" width="4" height="16" rx="1"></rect>
+      </svg>
+      <p>Click a row to see the volume chart</p>
+    </div>
+  </aside>
+
+</main>
+
+<!-- ── STATUS BAR ──────────────────────────────────────────────────────────── -->
+<footer class="status-bar">
+  <span id="status-message" class="status-msg">Ready</span>
+  <div class="status-right">
+    <span id="mode-tag" class="mode-tag demo">DEMO</span>
+    <span class="status-version">v1.0</span>
+  </div>
+</footer>
+
+<!-- ── SCRIPTS ─────────────────────────────────────────────────────────────── -->
+<script src="js/api.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/scanner.js"></script>
+<script src="js/watchlist.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

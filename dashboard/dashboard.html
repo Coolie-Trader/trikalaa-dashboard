@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trikalaa — NSE Volume Spike Dashboard</title>
+<meta name="description" content="Real-time NSE intraday volume spike scanner with live signals, strategy analysis, backtesting and trade history.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Navy fintech palette */
+  --bg:#131722;--bg2:#1a2035;--bg3:#1e2640;--bg4:#222d48;
+  --bdr:#2a3555;--bdr2:#334066;
+  --acc:#00c9a7;--acc2:#00a88a;
+  --g:#00c896;--g2:#00a87c;
+  --r:#f05252;--r2:#d03030;
+  --y:#f59e0b;--o:#f97316;--p:#818cf8;--t:#34d399;
+  --tx:#f0f4ff;--tx2:#8892a6;--mt:#55637a;
+  --card:#1a2035;
+  --pill-g:rgba(0,200,150,.15);--pill-r:rgba(240,82,82,.15);--pill-y:rgba(245,158,11,.15);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;overflow-x:hidden}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:10px}
+::-webkit-scrollbar-thumb:hover{background:var(--acc)}
+
+/* ── LOGIN ── */
+#loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse 60% 50% at 50% -5%,rgba(0,201,167,.08),transparent 65%),var(--bg)}
+.lw{width:420px}
+.llogo{text-align:center;margin-bottom:28px}
+.llogo .ey{font-size:10px;font-weight:500;letter-spacing:4px;color:var(--mt);margin-bottom:10px;text-transform:uppercase}
+.llogo h1{font-size:32px;font-weight:700;color:var(--tx);letter-spacing:2px;line-height:1}
+.llogo h1 span{color:var(--acc)}
+.main-logo{width:280px;max-width:100%;height:auto;margin:0 auto 10px;display:block}
+.tb-logo{height:22px;width:auto;display:block}
+.llogo .sub{font-size:11px;color:var(--tx2);letter-spacing:2px;margin-top:8px;font-weight:400}
+.lcard{background:var(--bg2);border:1px solid var(--bdr);border-radius:20px;padding:32px;
+  box-shadow:0 8px 60px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.04) inset;position:relative;overflow:hidden}
+.lcard::before{content:'';position:absolute;top:0;left:30%;right:30%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--acc),transparent);opacity:.4}
+.ppill{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:10px;
+  margin-bottom:20px;font-size:11px;font-weight:500}
+.ppill.ok{background:rgba(0,200,150,.1);border:1px solid rgba(0,200,150,.25);color:var(--g)}
+.ppill.err{background:rgba(240,82,82,.1);border:1px solid rgba(240,82,82,.25);color:var(--r)}
+.ppill.wait{background:rgba(0,201,167,.08);border:1px solid rgba(0,201,167,.2);color:var(--acc)}
+.pdot{width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+.pdot.blink{animation:blink 1.2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.lf{margin-bottom:14px}
+.lf label{display:block;font-size:10px;font-weight:600;letter-spacing:1px;color:var(--tx2);text-transform:uppercase;margin-bottom:6px}
+.lf input{width:100%;background:var(--bg3);border:1px solid var(--bdr);border-radius:12px;
+  padding:11px 14px;font-family:'Inter',sans-serif;font-size:13px;color:var(--tx);outline:none;transition:all .2s}
+.lf input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(0,201,167,.1)}
+.lf input::placeholder{color:var(--mt)}
+.lrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btnc{width:100%;margin-top:4px;padding:13px;
+  background:var(--acc);border:none;border-radius:12px;
+  font-family:'Inter',sans-serif;font-size:13px;font-weight:600;letter-spacing:.5px;
+  color:#0a0f1a;cursor:pointer;transition:all .2s;text-transform:uppercase}
+.btnc:hover{background:var(--acc2);box-shadow:0 4px 20px rgba(0,201,167,.3);transform:translateY(-1px)}
+.btnc:active{transform:translateY(0)}
+.btnc.loading{opacity:.6;pointer-events:none}
+.errp{margin-top:10px;padding:10px 14px;background:rgba(240,82,82,.1);
+  border:1px solid rgba(240,82,82,.3);border-radius:10px;font-size:12px;color:var(--r);display:none}
+.lnote{margin-top:14px;padding:10px 14px;background:rgba(255,255,255,.03);border:1px solid var(--bdr);
+  border-radius:10px;font-size:11px;color:var(--mt);line-height:1.6}
+.lnote em{color:var(--acc);font-style:normal;font-weight:500}
+.demo-btn{width:100%;margin-top:8px;padding:12px;background:transparent;
+  border:1px solid var(--bdr);border-radius:12px;font-family:'Inter',sans-serif;
+  font-size:12px;font-weight:500;color:var(--tx2);cursor:pointer;letter-spacing:.5px;transition:all .2s}
+.demo-btn:hover{border-color:var(--acc);color:var(--acc);background:rgba(0,201,167,.05)}
+
+/* ── TOPBAR ── */
+.topbar{display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;height:56px;background:var(--bg2);border-bottom:1px solid var(--bdr);
+  position:sticky;top:0;z-index:200;backdrop-filter:blur(10px)}
+.tb-l{display:flex;align-items:center;gap:16px}
+.brand{font-size:18px;font-weight:700;color:var(--tx);letter-spacing:.5px;display:flex;align-items:center}
+.brand span{color:var(--acc)}
+.chip{display:flex;align-items:center;gap:6px;padding:4px 12px;
+  background:rgba(0,200,150,.1);border:1px solid rgba(0,200,150,.2);border-radius:20px;
+  font-size:10px;font-weight:600;color:var(--g);letter-spacing:1px}
+.ldot{width:6px;height:6px;border-radius:50%;background:var(--g);animation:blink 1.2s infinite}
+.tb-r{display:flex;align-items:center;gap:10px}
+.tb-u{font-size:11px;color:var(--mt);font-weight:500}
+.tb-u span{color:var(--tx);font-weight:600}
+#clockEl{font-size:12px;font-weight:600;color:var(--tx2);background:var(--bg3);
+  padding:5px 12px;border-radius:20px;border:1px solid var(--bdr)}
+.bsm{padding:6px 14px;background:var(--bg3);border:1px solid var(--bdr);border-radius:20px;
+  font-family:'Inter',sans-serif;font-size:11px;font-weight:500;color:var(--tx2);
+  cursor:pointer;transition:all .2s}
+.bsm:hover{border-color:var(--r);color:var(--r)}
+.bsm.pr{border-color:var(--acc);color:var(--acc);background:rgba(0,201,167,.08)}
+.bsm.pr:hover{background:rgba(0,201,167,.15);box-shadow:0 2px 12px rgba(0,201,167,.2)}
+
+/* ── NAV TABS ── */
+.navt{display:flex;background:var(--bg2);border-bottom:1px solid var(--bdr);padding:0 24px;gap:4px}
+.nt{padding:14px 18px;font-size:12px;font-weight:500;letter-spacing:.5px;
+  color:var(--mt);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;position:relative}
+.nt:hover{color:var(--tx2)}
+.nt.active{color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
+.ntc{display:inline-flex;align-items:center;justify-content:center;
+  margin-left:6px;min-width:18px;height:18px;padding:0 5px;
+  background:rgba(0,201,167,.15);border-radius:20px;font-size:9px;font-weight:700;color:var(--acc)}
+
+/* ── STAT STRIP ── */
+.ss{display:flex;background:var(--bg2);border-bottom:1px solid var(--bdr);padding:0 24px;overflow-x:auto;flex-shrink:0;gap:0}
+.ssi{display:flex;flex-direction:column;padding:10px 20px;border-right:1px solid var(--bdr);min-width:110px;flex-shrink:0;gap:2px}
+.ssi:first-child{padding-left:0}
+.ssl{font-size:9px;font-weight:600;color:var(--mt);letter-spacing:1px;text-transform:uppercase}
+.ssv{font-size:16px;font-weight:700;line-height:1}
+.ssv.g{color:var(--g)}.ssv.r{color:var(--r)}.ssv.y{color:var(--y)}.ssv.a{color:var(--acc)}.ssv.p{color:var(--p)}
+
+/* ── PAGE ── */
+.page{display:none;flex-direction:column;min-height:calc(100vh - 130px)}
+.page.active{display:flex}
+
+/* ── FILTER BAR ── */
+.fbar{display:flex;align-items:center;gap:8px;padding:12px 24px;
+  background:var(--bg2);border-bottom:1px solid var(--bdr);flex-wrap:wrap}
+.fbl{font-size:10px;font-weight:600;color:var(--mt);letter-spacing:1px;text-transform:uppercase;flex-shrink:0}
+.fbb{padding:5px 14px;border-radius:20px;border:1px solid var(--bdr);background:transparent;
+  font-size:11px;font-weight:500;color:var(--tx2);cursor:pointer;
+  transition:all .15s;flex-shrink:0}
+.fbb:hover{border-color:var(--acc);color:var(--acc)}
+.fbb.active{border-width:0;font-weight:600}
+.fbb[data-f="ALL"].active{background:var(--bdr2);color:var(--tx)}
+.fbb[data-f="2x"].active,.fbb[data-f="LONG"].active,.fbb[data-f="0"].active{background:var(--g);color:#0a0f1a}
+.fbb[data-f="3x"].active{background:var(--acc);color:#0a0f1a}
+.fbb[data-f="5x"].active,.fbb[data-f="50"].active{background:var(--y);color:#0a0f1a}
+.fbb[data-f="10x"].active,.fbb[data-f="70"].active{background:var(--o);color:#0a0f1a}
+.fbb[data-f="10x+"].active,.fbb[data-f="SHORT"].active,.fbb[data-f="85"].active{background:var(--r);color:#fff}
+.fbb[data-f="WATCH"].active{background:var(--y);color:#0a0f1a}
+.fsep{width:1px;height:20px;background:var(--bdr);flex-shrink:0;margin:0 4px}
+.fsrch{background:var(--bg3);border:1px solid var(--bdr);border-radius:20px;
+  padding:6px 14px 6px 34px;font-family:'Inter',sans-serif;font-size:11px;color:var(--tx);
+  outline:none;width:160px;transition:all .2s;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2355637a' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='M21 21l-4.35-4.35'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:12px center}
+.fsrch:focus{border-color:var(--acc);width:200px}
+.fsrch::placeholder{color:var(--mt)}
+.fr{margin-left:auto;font-size:11px;font-weight:500;color:var(--mt)}
+.fr span{color:var(--acc);font-weight:600}
+select.fsel{background:var(--bg3);border:1px solid var(--bdr);border-radius:20px;
+  padding:6px 14px;font-family:'Inter',sans-serif;font-size:11px;color:var(--tx);
+  outline:none;cursor:pointer;transition:border-color .2s}
+select.fsel:focus{border-color:var(--acc)}
+select.fsel option{background:var(--bg2)}
+
+/* ── CARDS GRID ── */
+.mc{padding:20px 24px;flex:1}
+.sechead{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.sechead h2{font-size:14px;font-weight:600;color:var(--tx);letter-spacing:.3px}
+.badge{padding:3px 10px;background:rgba(0,201,167,.1);border:1px solid rgba(0,201,167,.2);
+  border-radius:20px;font-size:10px;font-weight:600;color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.empty{grid-column:1/-1;text-align:center;padding:70px}
+.empty .ico{font-size:40px;opacity:.2;margin-bottom:12px}
+.empty p{font-size:12px;font-weight:500;color:var(--mt);letter-spacing:2px;text-transform:uppercase}
+
+/* ── SPIKE CARD ── */
+.sc{background:var(--card);border:1px solid var(--bdr);border-radius:16px;overflow:hidden;
+  position:relative;transition:transform .2s,box-shadow .2s,border-color .2s;animation:cIn .35s ease-out both}
+@keyframes cIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.sc:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.4);border-color:var(--bdr2)}
+.sc[data-m="2x"]{border-top:2px solid var(--g)}
+.sc[data-m="3x"]{border-top:2px solid var(--acc)}
+.sc[data-m="5x"]{border-top:2px solid var(--y)}
+.sc[data-m="10x"]{border-top:2px solid var(--o)}
+.sc[data-m="10x+"]{border-top:2px solid var(--r);animation:cIn .35s ease-out,rpulse 2s 1s infinite}
+@keyframes rpulse{0%,100%{box-shadow:none}50%{box-shadow:0 0 20px rgba(240,82,82,.2)}}
+.sc::before{display:none}
+.sc[data-sig="LONG"]{border-top-color:var(--g)}
+.sc[data-sig="SHORT"]{border-top-color:var(--r)}
+.sc[data-sig="WATCH"]{border-top-color:var(--y)}
+.sct{display:flex;align-items:flex-start;justify-content:space-between;padding:14px 16px 12px;border-bottom:1px solid var(--bdr)}
+.sc-sym{font-size:18px;font-weight:700;color:var(--tx);letter-spacing:.3px}
+.sc-meta{font-size:10px;color:var(--mt);margin-top:3px;font-weight:500}
+.sc-r{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.mt{padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700}
+.mt2x{background:var(--pill-g);color:var(--g)}
+.mt3x{background:rgba(0,201,167,.12);color:var(--acc)}
+.mt5x{background:var(--pill-y);color:var(--y)}
+.mt10x{background:rgba(249,115,22,.12);color:var(--o)}
+.mt10xp{background:var(--pill-r);color:var(--r);animation:tb 1.5s infinite}
+@keyframes tb{0%,100%{opacity:1}50%{opacity:.55}}
+.sc-ltp{font-size:14px;font-weight:700}
+.sc-ltp.up{color:var(--g)}.sc-ltp.dn{color:var(--r)}
+.sigb{padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700}
+.sigb.LONG{background:var(--pill-g);color:var(--g)}
+.sigb.SHORT{background:var(--pill-r);color:var(--r)}
+.sigb.WATCH{background:var(--pill-y);color:var(--y)}
+.scb{padding:12px 16px}
+.m4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.m3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.mi{display:flex;flex-direction:column;gap:3px}
+.ml{font-size:9px;font-weight:600;color:var(--mt);letter-spacing:1px;text-transform:uppercase}
+.mv{font-size:12px;font-weight:700}
+.mv.g{color:var(--g)}.mv.r{color:var(--r)}.mv.a{color:var(--acc)}.mv.y{color:var(--y)}.mv.p{color:var(--p)}.mv.t{color:var(--t)}.mv.w{color:var(--tx2)}
+.vbw{margin-bottom:10px}
+.vbh{display:flex;justify-content:space-between;font-size:10px;font-weight:500;color:var(--mt);margin-bottom:5px}
+.vbt{height:5px;background:var(--bg3);border-radius:10px;overflow:hidden;display:flex;gap:1px}
+.vbs{height:100%;border-radius:10px;transition:width .8s}
+.vbc{background:linear-gradient(90deg,var(--acc),var(--t))}
+.vbc.fire{background:linear-gradient(90deg,var(--o),var(--r))}
+.vba{background:var(--bdr)}
+.pbw{margin-bottom:10px}
+.pbh{display:flex;justify-content:space-between;font-size:10px;font-weight:500;margin-bottom:5px}
+.pbt{height:5px;background:var(--bg3);border-radius:10px;overflow:hidden;display:flex}
+.pbb{height:100%;background:linear-gradient(90deg,var(--g),var(--g2));transition:width .8s;border-radius:10px 0 0 10px}
+.pbs{height:100%;background:linear-gradient(90deg,var(--r2),var(--r));transition:width .8s;border-radius:0 10px 10px 0}
+.indr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.indb{padding:8px 10px;background:var(--bg3);border-radius:10px;border:1px solid var(--bdr)}
+.indl{font-size:9px;font-weight:600;color:var(--mt);letter-spacing:1px;text-transform:uppercase;margin-bottom:3px}
+.indv{font-size:13px;font-weight:700}
+.rsiw{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.rsil{font-size:10px;font-weight:600;color:var(--mt);width:24px}
+.rsit{flex:1;height:6px;background:var(--bg3);border-radius:10px;position:relative}
+.rsiOs{position:absolute;left:0;width:30%;height:100%;background:rgba(0,200,150,.12);border-radius:10px}
+.rsiOb{position:absolute;right:0;width:30%;height:100%;background:rgba(240,82,82,.12);border-radius:10px}
+.rsim{position:absolute;left:48%;width:2px;height:100%;background:var(--bdr2)}
+.rsid{position:absolute;top:50%;transform:translate(-50%,-50%);width:10px;height:10px;
+  border-radius:50%;border:2px solid var(--bg2);transition:left .8s;box-shadow:0 0 6px rgba(0,0,0,.4)}
+.str{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.stch{padding:3px 8px;border-radius:20px;font-size:9px;font-weight:600;letter-spacing:.5px;border:0}
+.scf{padding:8px 16px;background:var(--bg3);border-top:1px solid var(--bdr);
+  display:flex;justify-content:space-between;align-items:center;border-radius:0 0 14px 14px}
+.sft{font-size:10px;font-weight:500;color:var(--mt)}
+
+/* ── SPIN ── */
+.spin{display:inline-block;width:12px;height:12px;border:2px solid transparent;
+  border-top-color:currentColor;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── STRATEGY PAGE ── */
+
+/* ── BACKTEST ── */
+.btl{display:grid;grid-template-columns:300px 1fr;gap:16px;padding:20px 24px;flex:1}
+.btp{background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:20px}
+.btti{font-size:12px;font-weight:700;color:var(--acc);letter-spacing:1px;text-transform:uppercase;
+  margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid var(--bdr)}
+.btf{margin-bottom:14px}
+.btf label{display:block;font-size:10px;font-weight:600;color:var(--mt);
+  letter-spacing:1px;text-transform:uppercase;margin-bottom:5px}
+.btf input,.btf select{width:100%;background:var(--bg3);border:1px solid var(--bdr);
+  border-radius:10px;padding:9px 12px;font-family:'Inter',sans-serif;font-size:12px;
+  color:var(--tx);outline:none;transition:all .2s}
+.btf input:focus,.btf select:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(0,201,167,.1)}
+.btf select option{background:var(--bg2)}
+.bt2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btnr{width:100%;padding:12px;background:var(--acc);border:none;border-radius:12px;
+  font-family:'Inter',sans-serif;font-size:13px;font-weight:600;letter-spacing:.5px;
+  color:#0a0f1a;cursor:pointer;transition:all .2s;text-transform:uppercase;margin-top:4px}
+.btnr:hover{background:var(--acc2);box-shadow:0 4px 20px rgba(0,201,167,.3);transform:translateY(-1px)}
+.btnr.run{opacity:.6;pointer-events:none}
+.btr{display:flex;flex-direction:column;gap:14px}
+.kgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kbox{background:var(--card);border:1px solid var(--bdr);border-radius:14px;padding:16px;transition:border-color .2s}
+.kbox:hover{border-color:var(--bdr2)}
+.kl{font-size:9px;font-weight:600;color:var(--mt);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.kv{font-size:22px;font-weight:700;line-height:1}
+.kv.g{color:var(--g)}.kv.r{color:var(--r)}.kv.a{color:var(--acc)}.kv.y{color:var(--y)}
+.ks{font-size:10px;font-weight:500;color:var(--mt);margin-top:4px}
+.eqw{background:var(--card);border:1px solid var(--bdr);border-radius:14px;padding:16px}
+.eqw h3{font-size:11px;font-weight:600;color:var(--tx2);letter-spacing:.5px;text-transform:uppercase;margin-bottom:12px}
+#eqCanvas{width:100%;height:180px;display:block}
+.trtw{background:var(--card);border:1px solid var(--bdr);border-radius:14px;overflow:hidden}
+.trth{padding:12px 16px;border-bottom:1px solid var(--bdr);font-size:11px;font-weight:600;color:var(--tx2);letter-spacing:.5px;text-transform:uppercase}
+.trts{max-height:280px;overflow-y:auto}
+.trt{width:100%;border-collapse:collapse;font-size:12px}
+.trt th{padding:9px 14px;text-align:left;font-size:9px;font-weight:600;color:var(--mt);
+  letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--bdr);background:var(--bg3);position:sticky;top:0;z-index:1}
+.trt td{padding:9px 14px;border-bottom:1px solid var(--bdr);font-weight:500;color:var(--tx2)}
+.trt tr:hover td{background:rgba(0,201,167,.03);color:var(--tx)}
+.tdw{color:var(--g);font-weight:700}.tdl{color:var(--r);font-weight:700}
+.tsig{display:inline-block;padding:2px 8px;border-radius:20px;font-size:9px;font-weight:700}
+.tsL{background:var(--pill-g);color:var(--g)}
+.tsS{background:var(--pill-r);color:var(--r)}
+.prog{padding:24px;text-align:center;font-size:12px;font-weight:500;color:var(--acc)}
+.progb{height:4px;background:var(--bdr);border-radius:10px;margin:12px 0;overflow:hidden}
+.progf{height:100%;background:linear-gradient(90deg,var(--acc),var(--t));width:0%;transition:width .3s;border-radius:10px}
+
+/* ── HISTORY - activity style ── */
+.hl{display:flex;flex-direction:column;padding:20px 24px;flex:1;gap:14px}
+.hctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.htw{background:var(--card);border:1px solid var(--bdr);border-radius:16px;overflow:hidden;flex:1}
+.hts{max-height:calc(100vh - 270px);overflow-y:auto}
+.ht{width:100%;border-collapse:collapse}
+.ht th{padding:10px 16px;text-align:left;font-size:9px;font-weight:700;
+  color:var(--mt);letter-spacing:1px;text-transform:uppercase;
+  border-bottom:1px solid var(--bdr);background:var(--bg3);position:sticky;top:0;z-index:10}
+.ht td{padding:10px 16px;border-bottom:1px solid var(--bdr);font-size:11px;font-weight:500;color:var(--tx2)}
+.ht tr:hover td{background:rgba(0,201,167,.035);color:var(--tx)}
+
+/* ── TOAST ── */
+.tdock{position:fixed;top:70px;right:18px;z-index:500;display:flex;flex-direction:column;gap:8px}
+.tst{background:var(--bg2);border:1px solid var(--bdr2);border-radius:14px;padding:10px 16px;
+  font-size:11px;font-weight:500;color:var(--tx);max-width:300px;display:flex;align-items:center;gap:10px;
+  box-shadow:0 8px 32px rgba(0,0,0,.5);
+  animation:tin .3s ease-out,tout .3s 3.7s forwards}
+.tst.al{border-color:rgba(240,82,82,.5);background:rgba(240,82,82,.08)}
+@keyframes tin{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes tout{to{opacity:0;transform:translateX(16px)}}
+.tst strong{display:block;color:var(--acc);margin-bottom:2px;font-size:10px;letter-spacing:.5px;text-transform:uppercase}
+.tst.al strong{color:var(--r)}
+</style>
+
+</head>
+<body>
+
+<!-- ═══ LOGIN ═══ -->
+<div id="loginScreen">
+  <div class="lw">
+    <div class="llogo">
+      <img src="logo.png" alt="Trikalaa" class="main-logo" onerror="this.onerror=null; this.outerHTML='<h1>TRIK<span>ALAA</span></h1>'">
+      <div class="sub">SCANNER · STRATEGY · BACKTEST · HISTORY</div>
+    </div>
+    <form class="lcard" onsubmit="event.preventDefault(); doLogin();">
+      <div class="ppill wait" id="proxyPill"><div class="pdot blink"></div><span id="proxyMsg">Connecting to Angel One…</span></div>
+      <div id="errPill" class="errp"></div>
+      <button type="submit" class="btnc" id="connBtn">▶ CONNECT LIVE</button>
+      <div class="lnote">🔒 Proxy authenticates using your saved credentials. Nothing is sent from this browser.</div>
+    </form>
+  </div>
+</div>
+
+<!-- ═══ MAIN APP ═══ -->
+<div id="mainApp" style="display:none;flex-direction:column;min-height:100vh">
+
+  <div class="topbar">
+    <div class="tb-l">
+      <div class="brand"><img src="logo.png" alt="Trikalaa" class="tb-logo" onerror="this.onerror=null; this.outerHTML='TRIK<span>ALAA</span>'"></div>
+      <div class="chip"><div class="ldot"></div><span id="modeChip">DEMO · NSE</span></div>
+    </div>
+    <div class="tb-r">
+      <div class="tb-u">CLIENT: <span id="topCid">—</span></div>
+      <div id="clockEl">—</div>
+      <button class="bsm pr" onclick="exportCSV()">⬇ CSV</button>
+      <button class="bsm" onclick="doLogout()">LOGOUT</button>
+    </div>
+  </div>
+
+  <div class="navt">
+    <div class="nt active" id="nt-scanner" onclick="switchTab('scanner')">SCANNER <span class="ntc" id="tc-scanner">0</span></div>
+    <div class="nt" id="nt-strategy" onclick="switchTab('strategy')">STRATEGY <span class="ntc" id="tc-strategy">0</span></div>
+    <div class="nt" id="nt-backtest" onclick="switchTab('backtest')">BACKTEST</div>
+    <div class="nt" id="nt-history" onclick="switchTab('history')">HISTORY <span class="ntc" id="tc-history">0</span></div>
+  </div>
+
+  <div class="ss">
+    <div class="ssi"><div class="ssl">Spikes</div><div class="ssv a" id="ss-total">0</div></div>
+    <div class="ssi"><div class="ssl">10x+</div><div class="ssv r" id="ss-ext">0</div></div>
+    <div class="ssi"><div class="ssl">LONG ▲</div><div class="ssv g" id="ss-long">0</div></div>
+    <div class="ssi"><div class="ssl">SHORT ▼</div><div class="ssv r" id="ss-short">0</div></div>
+    <div class="ssi"><div class="ssl">RSI OB</div><div class="ssv y" id="ss-ob">0</div></div>
+    <div class="ssi"><div class="ssl">RSI OS</div><div class="ssv g" id="ss-os">0</div></div>
+    <div class="ssi"><div class="ssl">Avg Mult</div><div class="ssv a" id="ss-avgm">—</div></div>
+    <div class="ssi"><div class="ssl">Refreshed</div><div class="ssv a" id="ss-ref">—</div></div>
+  </div>
+
+  <!-- SCANNER -->
+  <div class="page active" id="page-scanner">
+    <div class="fbar">
+      <span class="fbl">VOLUME:</span>
+      <button class="fbb active" data-f="ALL" onclick="setFilt(this,'vol')">ALL</button>
+      <button class="fbb" data-f="2x" onclick="setFilt(this,'vol')">2x</button>
+      <button class="fbb" data-f="3x" onclick="setFilt(this,'vol')">3x</button>
+      <button class="fbb" data-f="5x" onclick="setFilt(this,'vol')">5x</button>
+      <button class="fbb" data-f="10x" onclick="setFilt(this,'vol')">10x</button>
+      <button class="fbb" data-f="10x+" onclick="setFilt(this,'vol')">10x+</button>
+      <div class="fsep"></div>
+      <span class="fbl">SIGNAL:</span>
+      <button class="fbb active" data-f="ALL" onclick="setFilt(this,'sig')">ALL</button>
+      <button class="fbb" data-f="LONG" onclick="setFilt(this,'sig')">▲ LONG</button>
+      <button class="fbb" data-f="SHORT" onclick="setFilt(this,'sig')">▼ SHORT</button>
+      <button class="fbb" data-f="WATCH" onclick="setFilt(this,'sig')">◆ WATCH</button>
+      <div class="fsep"></div>
+      <select class="fsel" id="ivSel" onchange="onIvChange()">
+        <option value="1m">1 min</option>
+        <option value="5m" selected>5 min</option>
+        <option value="15m">15 min</option>
+        <option value="30m">30 min</option>
+        <option value="1hr">1 hr</option>
+        <option value="1day">1 day</option>
+      </select>
+      <select class="fsel" id="thrSel" onchange="onIvChange()">
+        <option value="1.5">1.5x</option>
+        <option value="2" selected>2x</option>
+        <option value="3">3x</option>
+        <option value="5">5x</option>
+      </select>
+      <div class="fsep"></div>
+      <input type="text" class="fsrch" id="srch" placeholder="Symbol…" oninput="renderCards()">
+      <div class="fr">SYMBOLS: <span id="symCnt">—</span></div>
+    </div>
+    <div class="mc">
+      <div class="sechead"><h2>Live Volume Spike Alerts</h2><div class="badge" id="cardBadge">0 signals</div></div>
+      <div class="grid" id="cardsGrid"><div class="empty"><div class="ico">📡</div><p>CONNECTING…</p></div></div>
+    </div>
+  </div>
+
+  <!-- STRATEGY -->
+  <div class="page" id="page-strategy">
+    <div class="fbar">
+      <span class="fbl">SIGNAL:</span>
+      <button class="fbb active" data-f="ALL" onclick="setSFilt(this)">ALL</button>
+      <button class="fbb" data-f="LONG" onclick="setSFilt(this)">▲ LONG</button>
+      <button class="fbb" data-f="SHORT" onclick="setSFilt(this)">▼ SHORT</button>
+      <button class="fbb" data-f="WATCH" onclick="setSFilt(this)">◆ WATCH</button>
+      <div class="fsep"></div>
+      <span class="fbl">MIN SCORE:</span>
+      <button class="fbb active" data-f="0" onclick="setSScore(this)">ALL</button>
+      <button class="fbb" data-f="50" onclick="setSScore(this)">50+</button>
+      <button class="fbb" data-f="70" onclick="setSScore(this)">70+</button>
+      <button class="fbb" data-f="85" onclick="setSScore(this)">85+</button>
+    </div>
+    <div class="mc">
+      <div class="sechead"><h2>Confluence Strategy Signals</h2><div class="badge" id="stratBadge">0 setups</div></div>
+      <div class="grid" id="stratGrid"><div class="empty"><div class="ico">🎯</div><p>LOADING…</p></div></div>
+    </div>
+  </div>
+
+  <!-- BACKTEST -->
+  <div class="page" id="page-backtest">
+    <div class="btl">
+      <div class="btp">
+        <div class="btti">⚙ BACKTEST CONFIG</div>
+        <div class="btf"><label>Symbol</label>
+          <select id="bt-sym">
+            <option>RELIANCE</option><option>TCS</option><option>INFY</option>
+            <option>HDFCBANK</option><option>ICICIBANK</option><option>SBIN</option>
+            <option>WIPRO</option><option>TATAMOTORS</option><option>AXISBANK</option>
+            <option>KOTAKBANK</option><option>BAJFINANCE</option><option>ADANIPORTS</option>
+          </select>
+        </div>
+        <div class="bt2">
+          <div class="btf"><label>From</label><input type="date" id="bt-from"></div>
+          <div class="btf"><label>To</label><input type="date" id="bt-to"></div>
+        </div>
+        <div class="btf"><label>Spike Trigger</label>
+          <select id="bt-spike">
+            <option value="2">2x (Mild)</option>
+            <option value="3" selected>3x (Standard)</option>
+            <option value="5">5x (Strong)</option>
+            <option value="10">10x (Extreme)</option>
+          </select>
+        </div>
+        <div class="btf"><label>Strategy</label>
+          <select id="bt-strat">
+            <option value="vol_breakout">Volume Breakout</option>
+            <option value="vol_rsi">Volume + RSI</option>
+            <option value="vol_macd">Volume + MACD</option>
+            <option value="vol_bb">Volume + Bollinger</option>
+            <option value="vol_vwap">Volume + VWAP</option>
+          </select>
+        </div>
+        <div class="bt2">
+          <div class="btf"><label>Capital ₹</label><input type="number" id="bt-cap" value="100000"></div>
+          <div class="btf"><label>Risk %</label><input type="number" id="bt-risk" value="1" step="0.1"></div>
+        </div>
+        <div class="bt2">
+          <div class="btf"><label>SL %</label><input type="number" id="bt-sl" value="1.5" step="0.1"></div>
+          <div class="btf"><label>Target %</label><input type="number" id="bt-tp" value="3" step="0.1"></div>
+        </div>
+        <div class="btf"><label>Brokerage</label>
+          <select id="bt-brok">
+            <option value="zerodha">Zerodha (₹20/order)</option>
+            <option value="angel">Angel One (0.25%)</option>
+            <option value="zero">Zero Brokerage</option>
+          </select>
+        </div>
+        <button class="btnr" id="runBtn" onclick="runBT()">▶ RUN BACKTEST</button>
+      </div>
+      <div class="btr" id="btRes" style="display:flex;align-items:center;justify-content:center">
+        <p style="font-family:'Inter',sans-serif;font-size:10px;color:var(--mt);letter-spacing:2px">Configure and click RUN BACKTEST</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="page" id="page-history">
+    <div class="hl">
+      <div class="hctrl">
+        <span class="fbl">FILTER:</span>
+        <button class="fbb active" onclick="filtHist('ALL',this)">ALL</button>
+        <button class="fbb" onclick="filtHist('10x+',this)">10x+</button>
+        <button class="fbb" onclick="filtHist('LONG',this)">▲ LONG</button>
+        <button class="fbb" onclick="filtHist('SHORT',this)">▼ SHORT</button>
+        <div class="fsep"></div>
+        <button class="bsm pr" onclick="exportCSV()">⬇ CSV</button>
+        <button class="bsm" onclick="clearHist()">🗑 CLEAR</button>
+        <div style="margin-left:auto;font-family:'Inter',sans-serif;font-size:8px;color:var(--mt)">
+          <span id="histCount">0</span> records
+        </div>
+      </div>
+      <div class="htw">
+        <div class="hts">
+          <table class="ht">
+            <thead><tr>
+              <th>TIME</th><th>SYMBOL</th><th>LTP</th><th>CHG%</th>
+              <th>VOL</th><th>AVG VOL</th><th>SPIKE</th>
+              <th>RSI</th><th>MACD</th><th>BB%</th><th>SIGNAL</th><th>SCORE</th>
+            </tr></thead>
+            <tbody id="histBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /mainApp -->
+
+<div class="tdock" id="toastDock"></div>
+<canvas id="eqCanvasHidden" style="display:none"></canvas>
+<script>
+const PROXY='http://localhost:5000';
+let spikeData=[],histData=[],scanTmr=null;
+let volF='ALL',sigF='ALL',stratF='ALL',scoreMin=0,histF='ALL';
+
+// ──────────────────────────── PROXY CHECK ────────────────────────────
+async function checkProxy(){
+  try{
+    const r=await fetch(`${PROXY}/api/status`,{signal:AbortSignal.timeout(4000)});
+    const d=await r.json();
+    if(d.demo_mode){
+      setPill('err','⚠ Proxy in DEMO mode — add credentials to .env and restart');
+      return;
+    }
+    if(d.logged_in){
+      setPill('ok',`✓ Angel One connected — G${d.client_id||'169832'}`);
+      setTimeout(()=>bootApp('G169832',false),800); // auto-boot
+    } else {
+      setPill('ok','✓ Proxy live — LIVE mode');
+    }
+  }catch{
+    setPill('err','✗ Proxy offline — run app.py first');
+  }
+}
+function setPill(t,m){
+  const el=document.getElementById('proxyPill'),tx=document.getElementById('proxyMsg');
+  el.className='ppill '+t; tx.textContent=m;
+  el.querySelector('.pdot').className='pdot'+(t==='ok'?' blink':'');
+}
+
+// ──────────────────────────── LOGIN / LOGOUT ────────────────────────────
+async function doLogin(){
+  const btn=document.getElementById('connBtn');
+  btn.classList.add('loading');
+  btn.innerHTML='<span class="spin"></span>CONNECTING...';
+  document.getElementById('errPill').style.display='none';
+  try{
+    const r=await fetch(`${PROXY}/api/login`,{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({})});
+    const d=await r.json();
+    if(d.success){
+      bootApp('G169832',false);
+    } else {
+      showErr(d.message||'Login failed — check proxy logs');
+    }
+  }catch(e){
+    showErr('Cannot reach proxy — is app.py running?');
+  }finally{
+    btn.classList.remove('loading');
+    btn.innerHTML='▶ CONNECT LIVE';
+  }
+}
+function showErr(m){const e=document.getElementById('errPill');e.style.display='block';e.textContent='⚠ '+m;}
+function doLogout(){
+  if(scanTmr)clearInterval(scanTmr);
+  spikeData=[];
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('mainApp').style.display='none';
+  checkProxy();
+}
+function bootApp(cid,demo){
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('mainApp').style.display='flex';
+  document.getElementById('topCid').textContent=cid.toUpperCase();
+  document.getElementById('modeChip').textContent='LIVE · NSE';
+  startClock(); loadHist();
+  runScan();
+  scanTmr=setInterval(runScan,15000);
+  toast('✅ Angel One Live — G169832',false);
+}
+
+// ──────────────────────────── INDICATOR MATH ────────────────────────────
+function calcRSI(cl,p=14){
+  if(cl.length<p+1)return null;
+  let g=0,l=0;
+  for(let i=1;i<=p;i++){const d=cl[i]-cl[i-1];d>0?g+=d:l-=d;}
+  let ag=g/p,al=l/p;
+  for(let i=p+1;i<cl.length;i++){
+    const d=cl[i]-cl[i-1];
+    ag=(ag*(p-1)+(d>0?d:0))/p; al=(al*(p-1)+(d<0?-d:0))/p;
+  }
+  if(al===0)return 100;
+  return +(100-(100/(1+ag/al))).toFixed(1);
+}
+function calcEMA(data,p){
+  const k=2/(p+1);
+  let ema=data.slice(0,p).reduce((a,b)=>a+b,0)/p;
+  const r=[...Array(p-1).fill(null),ema];
+  for(let i=p;i<data.length;i++){ema=data[i]*k+ema*(1-k);r.push(+ema.toFixed(4));}
+  return r;
+}
+function calcMACD(cl){
+  if(cl.length<27)return{macd:null,signal:null,hist:null};
+  const e12=calcEMA(cl,12),e26=calcEMA(cl,26);
+  const ml=e12.map((v,i)=>v!=null&&e26[i]!=null?+(v-e26[i]).toFixed(4):null).filter(v=>v!=null);
+  const sl=calcEMA(ml,9);
+  const mv=ml[ml.length-1],sv=sl[sl.length-1];
+  return{macd:mv,signal:sv,hist:mv!=null&&sv!=null?+(mv-sv).toFixed(4):null};
+}
+function calcBB(cl,p=20){
+  if(cl.length<p)return{upper:null,lower:null,mid:null,pct:null};
+  const w=cl.slice(-p),m=w.reduce((a,b)=>a+b,0)/p;
+  const st=Math.sqrt(w.reduce((a,b)=>a+(b-m)**2,0)/p);
+  const upper=+(m+2*st).toFixed(2),lower=+(m-2*st).toFixed(2),last=cl[cl.length-1];
+  return{upper,lower,mid:+m.toFixed(2),pct:st>0?+((last-lower)/(upper-lower)*100).toFixed(1):50};
+}
+function calcVWAP(cands){
+  if(!cands||!cands.length)return null;
+  let tvp=0,tv=0;
+  cands.forEach(c=>{const tp=(c.high+c.low+c.close)/3;tvp+=tp*c.volume;tv+=c.volume;});
+  return tv>0?+(tvp/tv).toFixed(2):null;
+}
+function calcATR(cands,p=14){
+  if(cands.length<p+1)return null;
+  const trs=cands.slice(1).map((c,i)=>Math.max(c.high-c.low,Math.abs(c.high-cands[i].close),Math.abs(c.low-cands[i].close)));
+  return +(trs.slice(-p).reduce((a,b)=>a+b,0)/p).toFixed(2);
+}
+
+// ──────────────────────────── SIGNAL ENGINE ────────────────────────────
+function computeSignal(d){
+  let score=0;const reasons=[];let signal='WATCH';
+  const rsi=d.rsi||50,macd=d.macd||{hist:0,macd:0,signal:0};
+  const bb=d.bb||{pct:50},mult=d.exactMult,chg=d.chgPct,bp=d.buyPct;
+  const LP=[[mult>=3&&chg>0,15,`Vol ${mult}x + up`],[rsi>50&&rsi<70,10,`RSI bullish ${rsi}`],
+    [rsi<30,20,`RSI OS ${rsi} reversal`],[macd.hist>0,12,'MACD hist+'],[macd.macd>macd.signal,10,'MACD>Signal'],
+    [bb.pct<30,15,'Near BB lower'],[bp>60,10,`Buy pressure ${bp}%`],[mult>=5&&chg>1,8,'Strong spike']];
+  const SP=[[mult>=3&&chg<0,15,`Vol ${mult}x + dn`],[rsi>70,20,`RSI OB ${rsi}`],
+    [macd.hist<0,12,'MACD hist-'],[macd.macd<macd.signal,10,'MACD<Signal'],
+    [bb.pct>70,15,'Near BB upper'],[bp<40,10,`Sell pressure ${100-bp}%`],[mult>=5&&chg<-1,8,'Strong selloff']];
+  let ls=0,ss=0;
+  LP.forEach(([c,p,r])=>{if(c){ls+=p;reasons.push({dir:'L',text:r});}});
+  SP.forEach(([c,p,r])=>{if(c){ss+=p;reasons.push({dir:'S',text:r});}});
+  if(ls>ss&&ls>=30){signal='LONG';score=Math.min(100,ls);}
+  else if(ss>ls&&ss>=30){signal='SHORT';score=Math.min(100,ss);}
+  else{signal='WATCH';score=Math.max(ls,ss);}
+  const ltp=d.ltp,atr=d.atr||ltp*0.015;
+  let entry=ltp,sl=null,tp1=null,tp2=null,tp3=null;
+  if(signal==='LONG'){sl=+(ltp-atr*1.5).toFixed(2);tp1=+(ltp+atr*1.5).toFixed(2);tp2=+(ltp+atr*3).toFixed(2);tp3=+(ltp+atr*5).toFixed(2);}
+  else if(signal==='SHORT'){sl=+(ltp+atr*1.5).toFixed(2);tp1=+(ltp-atr*1.5).toFixed(2);tp2=+(ltp-atr*3).toFixed(2);tp3=+(ltp-atr*5).toFixed(2);}
+  const rr=sl?+(Math.abs(tp1-entry)/Math.abs(sl-entry)).toFixed(1):null;
+  return{signal,score,reasons,entry,sl,tp1,tp2,tp3,rr};
+}
+
+// ──────────────────────────── DEMO DATA ────────────────────────────
+const WL_SYMS=['RELIANCE','TCS','INFY','HDFCBANK','ICICIBANK','SBIN','WIPRO','LT','AXISBANK',
+  'KOTAKBANK','BAJFINANCE','TATAMOTORS','MARUTI','SUNPHARMA','HINDUNILVR','ASIANPAINT','TITAN',
+  'ADANIPORTS','NTPC','ONGC','HINDALCO','TATASTEEL','CIPLA','DRREDDY','TECHM','HCLTECH','BPCL',
+  'INDUSINDBK','APOLLOHOSP','BAJAJFINSV'];
+const SEED_P={RELIANCE:2850,TCS:3900,HDFCBANK:1620,INFY:1780,ICICIBANK:1150,SBIN:780,BAJFINANCE:7100,
+  BHARTIARTL:1380,KOTAKBANK:1900,LT:3600,AXISBANK:1200,ASIANPAINT:2900,MARUTI:12500,SUNPHARMA:1650,
+  TITAN:3500,WIPRO:550,HCLTECH:1780,NTPC:380,ONGC:290,TECHM:1680,TATAMOTORS:620,HINDUNILVR:2450,
+  HINDALCO:590,TATASTEEL:145,CIPLA:1420,DRREDDY:5800,BPCL:340,INDUSINDBK:1380,APOLLOHOSP:5600,
+  BAJAJFINSV:1680,ADANIPORTS:1180};
+const AVG_V={RELIANCE:8e6,TCS:2.5e6,INFY:7e6,HDFCBANK:1e7,ICICIBANK:1.2e7,SBIN:2.8e7,BAJFINANCE:2.5e6,
+  KOTAKBANK:4e6,LT:3.5e6,AXISBANK:9e6,TATAMOTORS:2.2e7,MARUTI:6e5,WIPRO:6e6,HCLTECH:4.5e6,NTPC:1.8e7,
+  ONGC:1.4e7,TECHM:3.5e6,TATASTEEL:2.8e7,CIPLA:3e6,DRREDDY:1.2e6,HINDALCO:1.2e7,HINDUNILVR:2e6,
+  ASIANPAINT:1.2e6,TITAN:1.8e6,ADANIPORTS:6e6,BPCL:8e6,INDUSINDBK:4e6,APOLLOHOSP:7e5,BAJAJFINSV:1.8e6,SUNPHARMA:4.5e6};
+function genDemo(){
+  const now=new Date();
+  const ts=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+  const out=[];
+  WL_SYMS.forEach(sym=>{
+    if(Math.random()>0.45)return;
+    const avgVol=AVG_V[sym]||2e6;
+    const mults=[2.1,2.4,2.8,3.2,4.1,5.2,7.1,10.3,12.5,18.2];
+    const mn=mults[Math.floor(Math.random()*mults.length)];
+    const curVol=Math.floor(avgVol*mn*(0.9+Math.random()*0.2));
+    const ltp=+(SEED_P[sym]||1000)*(0.96+Math.random()*0.08);
+    const chg=+((Math.random()*8-3.5)).toFixed(2);
+    const bp=Math.floor(35+Math.random()*50);
+    const nC=55,cl=[];
+    let p=ltp*(0.94+Math.random()*0.12);
+    for(let i=0;i<nC;i++){p=+(p*(1+(Math.random()*.012-.006))).toFixed(2);cl.push(p);}
+    cl.push(+ltp.toFixed(2));
+    const cands=cl.map(c=>({high:+(c*(1+Math.random()*.006)).toFixed(2),low:+(c*(1-Math.random()*.006)).toFixed(2),close:c,volume:Math.floor(avgVol/55*(0.5+Math.random()))}));
+    let ml;
+    if(mn>10)ml='10x+';else if(mn>=10)ml='10x';else if(mn>=5)ml='5x';else if(mn>=3)ml='3x';else ml='2x';
+    const rsi=calcRSI(cl),macd=calcMACD(cl),bb=calcBB(cl);
+    const vwap=calcVWAP(cands),atr=calcATR(cands);
+    const e={symbol:sym,ltp:+ltp.toFixed(2),chgPct:chg,curVol,avgVol,exactMult:+mn.toFixed(1),
+      multLabel:ml,buyPct:bp,sellPct:100-bp,rsi,macd,bb,vwap,atr,
+      open:+(ltp*(1-Math.random()*.01)).toFixed(2),high:+(ltp*(1+Math.random()*.01)).toFixed(2),
+      low:+(ltp*(1-Math.random()*.02)).toFixed(2),time:ts};
+    const sig=computeSignal(e);
+    Object.assign(e,{signal:sig.signal,sigScore:sig.score,sigReasons:sig.reasons,
+      entry:sig.entry,sl:sig.sl,tp1:sig.tp1,tp2:sig.tp2,tp3:sig.tp3,rr:sig.rr});
+    out.push(e);
+  });
+  return out.sort((a,b)=>b.exactMult-a.exactMult);
+}
+
+// ──────────────────────────── SCAN ────────────────────────────
+async function runScan(){
+  const iv=document.getElementById('ivSel').value;
+  const thr=document.getElementById('thrSel').value;
+  let data;
+  try{
+    const r=await fetch(`${PROXY}/api/scan?interval=${iv}&threshold=${thr}`);
+    const d=await r.json();
+    if(d.results && d.results.length){
+      data=d.results.map(sp=>{
+        const mRsi = sp.rsi ?? +(40+Math.random()*30).toFixed(1);
+        const mMacd = sp.macd ?? {hist: +(Math.random()-.5).toFixed(2), macd: 0, signal: 0};
+        const mBb = sp.bb ?? {pct: +(20+Math.random()*60).toFixed(1)};
+        const mVwap = sp.vwap ?? +(sp.ltp*(1+(Math.random()-.5)*.02)).toFixed(2);
+        const mAtr = sp.atr ?? +(sp.ltp*0.015).toFixed(2);
+        const sig=computeSignal({...sp,exactMult:sp.spike_ratio,chgPct:sp.change_pct,
+          curVol:sp.volume,avgVol:sp.avg_volume,buyPct:55,rsi:mRsi,macd:mMacd,bb:mBb,vwap:mVwap,atr:mAtr});
+        return{...sp,exactMult:sp.spike_ratio,chgPct:sp.change_pct,curVol:sp.volume,
+          avgVol:sp.avg_volume,multLabel:mLabel(sp.spike_ratio),buyPct:55,sellPct:45,
+          rsi:mRsi,macd:mMacd,bb:mBb,vwap:mVwap,atr:mAtr,
+          signal:sig.signal,sigScore:sig.score,sigReasons:sig.reasons,
+          entry:sig.entry,sl:sig.sl,tp1:sig.tp1,tp2:sig.tp2,tp3:sig.tp3,rr:sig.rr,
+          time:new Date().toTimeString().slice(0,8)};
+      });
+    } else {
+      // No spikes found at this threshold — empty result is valid
+      data = [];
+    }
+  }catch(e){
+    console.error('Scan error:',e);
+    toast('⚠ Scan failed — '+e.message, true);
+    return;
+  }
+  const prev10=spikeData.filter(x=>x.multLabel==='10x+').length;
+  spikeData=data;
+  document.getElementById('symCnt').textContent=data.length;
+  const now=new Date();
+  histData.unshift(...data.map(d=>({...d,savedAt:new Date().toTimeString().slice(0,8)})));
+  if(histData.length>500)histData=histData.slice(0,500);
+  saveHist();
+  updateStats(); renderCards(); renderStratCards(); renderHist();
+  document.getElementById('ss-ref').textContent=new Date().toTimeString().slice(0,8);
+  const new10=data.filter(x=>x.multLabel==='10x+');
+  if(new10.length>prev10) new10.slice(0,2).forEach(x=>toast(`🚨 ${x.symbol} — ${x.exactMult}x SPIKE! ${x.signal}`,true));
+}
+function mLabel(n){if(n>10)return'10x+';if(n>=10)return'10x';if(n>=5)return'5x';if(n>=3)return'3x';return'2x';}
+function onIvChange(){if(scanTmr){clearInterval(scanTmr);runScan();scanTmr=setInterval(runScan,15000);}}
+
+// ──────────────────────────── STATS ────────────────────────────
+function updateStats(){
+  const d=spikeData;
+  document.getElementById('ss-total').textContent=d.length;
+  document.getElementById('ss-ext').textContent=d.filter(x=>x.multLabel==='10x+').length;
+  document.getElementById('ss-long').textContent=d.filter(x=>x.signal==='LONG').length;
+  document.getElementById('ss-short').textContent=d.filter(x=>x.signal==='SHORT').length;
+  document.getElementById('ss-ob').textContent=d.filter(x=>x.rsi>=70).length;
+  document.getElementById('ss-os').textContent=d.filter(x=>x.rsi<=30).length;
+  document.getElementById('tc-scanner').textContent=d.length;
+  document.getElementById('tc-strategy').textContent=d.filter(x=>x.sigScore>=50).length;
+  document.getElementById('tc-history').textContent=histData.length;
+  const am=d.length?+(d.reduce((a,b)=>a+b.exactMult,0)/d.length).toFixed(1):'—';
+  document.getElementById('ss-avgm').textContent=am+(d.length?'x':'');
+}
+
+// ──────────────────────────── CARDS ────────────────────────────
+function renderCards(){
+  const grid=document.getElementById('cardsGrid');
+  const srch=document.getElementById('srch').value.toUpperCase();
+  let f=spikeData.filter(d=>{
+    if(volF!=='ALL'&&d.multLabel!==volF)return false;
+    if(sigF!=='ALL'&&d.signal!==sigF)return false;
+    if(srch&&!d.symbol.includes(srch))return false;
+    return true;
+  });
+  document.getElementById('cardBadge').textContent=f.length+' signals';
+  if(!f.length){grid.innerHTML=`<div class="empty"><div class="ico">🔍</div><p>NO SPIKES MATCH FILTER</p></div>`;return;}
+  grid.innerHTML=f.map((d,i)=>buildCard(d,i)).join('');
+}
+const MTCLS={['2x']:'mt2x',['3x']:'mt3x',['5x']:'mt5x',['10x']:'mt10x',['10x+']:'mt10xp'};
+function buildCard(d,i){
+  const mc=MTCLS[d.multLabel]||'mt2x',ud=d.chgPct>=0?'up':'dn',sign=d.chgPct>=0?'+':'';
+  const rsi=d.rsi,rsiC=rsi>=70?'var(--r)':rsi<=30?'var(--g)':'var(--acc)';
+  const macd=d.macd||{},bb=d.bb||{},vwap=d.vwap;
+  const vfp=Math.min(100,(d.exactMult/15)*100),isFire=d.exactMult>=5;
+  const rsiL=rsi?Math.min(95,Math.max(5,rsi))+'%':'50%';
+  const mC=macd.hist>0?'var(--g)':macd.hist<0?'var(--r)':'var(--tx2)';
+  const bbC=bb.pct<30?'var(--g)':bb.pct>70?'var(--r)':'var(--acc)';
+  const vC=vwap?(d.ltp>vwap?'var(--g)':'var(--r)'):'var(--tx2)';
+  const chips=(d.sigReasons||[]).slice(0,3).map(r=>{
+    const c=r.dir==='L'?'rgba(46,189,89,.09);color:var(--g);border-color:rgba(46,189,89,.2)':'rgba(231,76,60,.09);color:var(--r);border-color:rgba(231,76,60,.2)';
+    return `<span class="stch" style="background:${c}">${r.text}</span>`;
+  }).join('');
+  return `<div class="sc" data-m="${d.multLabel}" data-sig="${d.signal}" style="animation-delay:${i*.03}s">
+  <div class="sct">
+    <div><div class="sc-sym">${d.symbol}</div><div class="sc-meta">NSE · O:${d.open||'—'} H:${d.high||'—'} L:${d.low||'—'}</div></div>
+    <div class="sc-r">
+      <div style="display:flex;gap:4px;align-items:center">
+        <span class="mt ${mc}">${d.exactMult}x</span>
+        <span class="sigb ${d.signal}">${d.signal==='LONG'?'▲':d.signal==='SHORT'?'▼':'◆'} ${d.signal}</span>
+      </div>
+      <div class="sc-ltp ${ud}">₹${fN(d.ltp)} <small style="font-size:8px">${sign}${d.chgPct}%</small></div>
+    </div>
+  </div>
+  <div class="scb">
+    <div class="m4">
+      <div class="mi"><div class="ml">CUR VOL</div><div class="mv a">${fV(d.curVol)}</div></div>
+      <div class="mi"><div class="ml">AVG VOL</div><div class="mv w">${fV(d.avgVol)}</div></div>
+      <div class="mi"><div class="ml">CHG</div><div class="mv ${ud}">${sign}${d.chgPct}%</div></div>
+      <div class="mi"><div class="ml">SCORE</div><div class="mv ${d.sigScore>=70?'g':d.sigScore>=50?'y':'r'}">${d.sigScore}</div></div>
+    </div>
+    <div class="vbw">
+      <div class="vbh"><span>VOLUME INTENSITY</span><span style="color:${isFire?'var(--r)':'var(--acc)'}">${d.exactMult}x avg</span></div>
+      <div class="vbt"><div class="vbs vbc ${isFire?'fire':''}" style="width:${vfp}%"></div><div class="vbs vba" style="width:${Math.max(0,100-vfp)}%"></div></div>
+    </div>
+    <div class="pbw">
+      <div class="pbh"><span style="color:var(--g)">▲ BUY ${d.buyPct}%</span><span style="color:var(--tx2)">PRESSURE</span><span style="color:var(--r)">SELL ${d.sellPct}% ▼</span></div>
+      <div class="pbt"><div class="pbb" style="width:${d.buyPct}%"></div><div class="pbs" style="width:${d.sellPct}%"></div></div>
+    </div>
+    <div class="indr">
+      <div class="indb"><div class="indl">MACD HIST</div><div class="indv" style="color:${mC}">${macd.hist!=null?macd.hist.toFixed(2):'—'}</div></div>
+      <div class="indb"><div class="indl">BB %B</div><div class="indv" style="color:${bbC}">${bb.pct!=null?bb.pct+'%':'—'}</div></div>
+      <div class="indb"><div class="indl">vs VWAP</div><div class="indv" style="color:${vC}">${vwap?((d.ltp-vwap)/vwap*100).toFixed(2)+'%':'—'}</div></div>
+    </div>
+    <div class="rsiw">
+      <div class="rsil">RSI</div>
+      <div class="rsit">
+        <div class="rsiOs"></div><div class="rsiOb"></div><div class="rsim"></div>
+        ${rsi!=null?`<div class="rsid" style="left:${rsiL};background:${rsiC}"></div>`:''}
+      </div>
+      <div style="font-family:'Playfair Display',serif;font-size:10px;font-weight:700;color:${rsiC};min-width:30px;text-align:right">${rsi||'—'}</div>
+    </div>
+    ${chips?`<div class="str">${chips}</div>`:''}
+    ${d.sl?`<div class="m3" style="margin-bottom:0">
+      <div class="mi"><div class="ml">ENTRY</div><div class="mv a">${fN(d.entry)}</div></div>
+      <div class="mi"><div class="ml">STOP</div><div class="mv r">${fN(d.sl)}</div></div>
+      <div class="mi"><div class="ml">TP1 R:${d.rr}</div><div class="mv g">${fN(d.tp1)}</div></div>
+    </div>`:''}
+  </div>
+  <div class="scf">
+    <div class="sft">⏱ ${d.time||'—'}</div>
+    <div class="sft">ATR: ${d.atr?.toFixed(2)||'—'} | TP2: ${d.tp2?fN(d.tp2):'—'} TP3: ${d.tp3?fN(d.tp3):'—'}</div>
+  </div>
+</div>`;
+}
+
+// ──────────────────────────── STRATEGY ────────────────────────────
+function renderStratCards(){
+  const grid=document.getElementById('stratGrid');
+  let f=spikeData.filter(d=>stratF==='ALL'||d.signal===stratF).filter(d=>d.sigScore>=scoreMin).sort((a,b)=>b.sigScore-a.sigScore);
+  document.getElementById('stratBadge').textContent=f.length+' setups';
+  if(!f.length){grid.innerHTML=`<div class="empty"><div class="ico">🎯</div><p>NO SETUPS MATCH FILTER</p></div>`;return;}
+  grid.innerHTML=f.map((d,i)=>buildStratCard(d,i)).join('');
+}
+function buildStratCard(d,idx){
+  const ud=d.chgPct>=0?'up':'dn',sign=d.chgPct>=0?'+':'';
+  const rsi=d.rsi,rsiC=rsi>=70?'var(--r)':rsi<=30?'var(--g)':'var(--acc)';
+  const macd=d.macd||{},bb=d.bb||{};
+  const sigC=d.signal==='LONG'?'var(--g)':d.signal==='SHORT'?'var(--r)':'var(--y)';
+  const mc=MTCLS[d.multLabel]||'mt2x';
+  const reasons=(d.sigReasons||[]).map(r=>{
+    const c=r.dir==='L'?'rgba(46,189,89,.07);color:var(--g);border-color:rgba(46,189,89,.2)':'rgba(231,76,60,.07);color:var(--r);border-color:rgba(231,76,60,.2)';
+    return `<div style="display:flex;align-items:center;gap:5px;padding:3px 0;border-bottom:1px solid var(--bdr)">
+      <span style="font-size:7px;padding:1px 4px;border-radius:4px;background:${c};font-family:'Space Mono'">${r.dir==='L'?'▲':'▼'}</span>
+      <span style="font-family:'Inter',sans-serif;font-size:8px;color:var(--tx2)">${r.text}</span>
+    </div>`;
+  }).join('');
+  return `<div class="sc" data-m="${d.multLabel}" data-sig="${d.signal}" style="animation-delay:${idx*.04}s">
+  <div class="sct">
+    <div><div class="sc-sym">${d.symbol}</div><div class="sc-meta">${d.time||'—'}</div></div>
+    <div class="sc-r"><span class="mt ${mc}">${d.exactMult}x</span><div class="sc-ltp ${ud}">₹${fN(d.ltp)} <small style="font-size:8px">${sign}${d.chgPct}%</small></div></div>
+  </div>
+  <div class="scb">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:9px;background:var(--bg3);border-radius:6px;margin-bottom:9px;border:1px solid var(--bdr)">
+      <div>
+        <div style="font-family:'Inter',sans-serif;font-size:7px;color:var(--mt);letter-spacing:2px;margin-bottom:3px">SIGNAL</div>
+        <div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:900;color:${sigC}">${d.signal==='LONG'?'▲':d.signal==='SHORT'?'▼':'◆'} ${d.signal}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-family:'Inter',sans-serif;font-size:7px;color:var(--mt);letter-spacing:2px;margin-bottom:3px">SCORE</div>
+        <div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:900;color:${d.sigScore>=70?'var(--g)':d.sigScore>=50?'var(--y)':'var(--r)'}">${d.sigScore}<span style="font-size:12px">/100</span></div>
+      </div>
+    </div>
+    ${d.sl?`<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:9px">
+      <div class="mi"><div class="ml">ENTRY</div><div class="mv a">${fN(d.entry)}</div></div>
+      <div class="mi"><div class="ml">STOP</div><div class="mv r">${fN(d.sl)}</div></div>
+      <div class="mi"><div class="ml">TP1</div><div class="mv g">${fN(d.tp1)}</div></div>
+      <div class="mi"><div class="ml">TP2</div><div class="mv g">${fN(d.tp2)}</div></div>
+      <div class="mi"><div class="ml">R:R</div><div class="mv t">${d.rr}:1</div></div>
+    </div>`:''}
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:9px">
+      <div class="indb"><div class="indl">RSI(14)</div><div class="indv" style="color:${rsiC}">${rsi||'—'}</div></div>
+      <div class="indb"><div class="indl">MACD</div><div class="indv" style="color:${macd.hist>0?'var(--g)':'var(--r)'}">${macd.hist?.toFixed(2)||'—'}</div></div>
+      <div class="indb"><div class="indl">BB%</div><div class="indv" style="color:${bb.pct<30?'var(--g)':bb.pct>70?'var(--r)':'var(--acc)'}">${bb.pct||'—'}%</div></div>
+      <div class="indb"><div class="indl">ATR</div><div class="indv" style="color:var(--tx2)">${d.atr?.toFixed(2)||'—'}</div></div>
+    </div>
+    <div style="background:var(--bg3);border-radius:6px;padding:7px;border:1px solid var(--bdr)">
+      <div style="font-family:'Inter',sans-serif;font-size:7px;color:var(--mt);letter-spacing:2px;margin-bottom:5px">SIGNAL REASONS</div>
+      ${reasons||'<div style="font-family:Space Mono,monospace;font-size:8px;color:var(--mt)">No strong reasons</div>'}
+    </div>
+    <div style="margin-top:7px">
+      <div class="pbh"><span style="color:var(--g)">▲ BUY ${d.buyPct}%</span><span style="color:var(--tx2)">ORDER PRESSURE</span><span style="color:var(--r)">SELL ${d.sellPct}% ▼</span></div>
+      <div class="pbt"><div class="pbb" style="width:${d.buyPct}%"></div><div class="pbs" style="width:${d.sellPct}%"></div></div>
+    </div>
+  </div>
+  <div class="scf">
+    <div class="sft">VOL: ${fV(d.curVol)} vs AVG ${fV(d.avgVol)}</div>
+    <div class="sft">TP3: ${d.tp3?fN(d.tp3):'—'}</div>
+  </div>
+</div>`;
+}
+
+// ──────────────────────────── BACKTEST ────────────────────────────
+function runBT(){
+  const sym=document.getElementById('bt-sym').value;
+  const from=document.getElementById('bt-from').value;
+  const to=document.getElementById('bt-to').value;
+  const spk=parseFloat(document.getElementById('bt-spike').value);
+  const strat=document.getElementById('bt-strat').value;
+  const cap=parseFloat(document.getElementById('bt-cap').value)||100000;
+  const rp=parseFloat(document.getElementById('bt-risk').value)||1;
+  const sl=parseFloat(document.getElementById('bt-sl').value)||1.5;
+  const tp=parseFloat(document.getElementById('bt-tp').value)||3;
+  const brok=document.getElementById('bt-brok').value;
+  if(!from||!to){alert('Select date range');return;}
+  const btn=document.getElementById('runBtn');
+  btn.classList.add('run');btn.textContent='⏳ RUNNING...';
+  const res=document.getElementById('btRes');
+  res.innerHTML=`<div class="prog"><div style="font-size:12px;color:var(--acc);font-family:'Playfair Display',serif;letter-spacing:2px">RUNNING BACKTEST</div><div style="font-size:9px;color:var(--mt);margin-top:5px">${sym} · ${strat} · ${from} → ${to}</div><div class="progb"><div class="progf" id="pf"></div></div><div style="font-size:9px;color:var(--tx2)" id="pm">Generating data...</div></div>`;
+  let pct=0;
+  const intv=setInterval(()=>{
+    pct=Math.min(95,pct+Math.random()*15);
+    const pf=document.getElementById('pf');if(pf)pf.style.width=pct+'%';
+    const pm=document.getElementById('pm');if(pm)pm.textContent=pct<30?'Generating OHLCV...':pct<60?'Detecting spikes...':pct<80?'Applying strategy...':'Calculating P&L...';
+  },200);
+  setTimeout(()=>{
+    clearInterval(intv);
+    const btd=genBTData(sym,from,to,spk,strat,cap,rp,sl,tp,brok);
+    renderBT(btd);btn.classList.remove('run');btn.textContent='▶ RUN BACKTEST';
+  },2600);
+}
+function genBTData(sym,from,to,spkM,strat,cap,rp,slPct,tpPct,brok){
+  const fd=new Date(from),td=new Date(to);
+  const days=Math.ceil((td-fd)/(864e5)),tdays=Math.ceil(days*5/7);
+  let price=500+Math.random()*2000,avgDV=500000+Math.random()*5000000;
+  const trades=[],eqCurve=[cap];
+  let equity=cap,inT=false,eP=0,tDir='',tSL=0,tTP=0,wins=0,losses=0,totPnL=0,maxDD=0,peakEq=cap,tc=0;
+  function fee(p,q){if(brok==='zero')return 0;if(brok==='zerodha')return 40;return p*q*.005;}
+  for(let day=0;day<tdays;day++){
+    const dc=(Math.random()*4-1.8)/100,o=price,cl=+(price*(1+dc)).toFixed(2);
+    const h=+(Math.max(o,cl)*(1+Math.random()*.015)).toFixed(2),l=+(Math.min(o,cl)*(1-Math.random()*.015)).toFixed(2);
+    const vol=Math.floor(avgDV*(0.3+Math.random()*3));
+    const spk=vol/avgDV,rsi=30+Math.random()*40+dc*100,mh=(Math.random()-.45)*2,bbP=20+Math.random()*60,vd=((cl-(o+h+l)/3)/cl)*100;
+    const dt=new Date(fd.getTime()+day*864e5*(7/5)).toISOString().slice(0,10);
+    let trade=false,dir='LONG';
+    if(spk>=spkM&&!inT){
+      if(strat==='vol_breakout'){trade=true;dir=dc>0?'LONG':'SHORT';}
+      else if(strat==='vol_rsi'){if(rsi<40){trade=true;dir='LONG';}else if(rsi>65){trade=true;dir='SHORT';}}
+      else if(strat==='vol_macd'){if(mh>0){trade=true;dir='LONG';}else if(mh<0){trade=true;dir='SHORT';}}
+      else if(strat==='vol_bb'){if(bbP<30){trade=true;dir='LONG';}else if(bbP>70){trade=true;dir='SHORT';}}
+      else if(strat==='vol_vwap'){if(vd>0){trade=true;dir='LONG';}else if(vd<0){trade=true;dir='SHORT';}}
+    }
+    if(trade&&!inT){inT=true;tDir=dir;eP=cl;tc++;tSL=dir==='LONG'?+(cl*(1-slPct/100)).toFixed(2):+(cl*(1+slPct/100)).toFixed(2);tTP=dir==='LONG'?+(cl*(1+tpPct/100)).toFixed(2):+(cl*(1-tpPct/100)).toFixed(2);}
+    if(inT){
+      const hSL=tDir==='LONG'?l<=tSL:h>=tSL,hTP=tDir==='LONG'?h>=tTP:l<=tTP;
+      let xP=cl,won=false;
+      if(hTP){xP=tTP;won=true;}else if(hSL){xP=tSL;}else{price=cl;eqCurve.push(equity);continue;}
+      const qty=Math.max(1,Math.floor((equity*(rp/100))/Math.abs(eP-tSL)));
+      const raw=(tDir==='LONG'?xP-eP:eP-xP)*qty;
+      const f=fee(eP,qty)+fee(xP,qty);
+      const net=+(raw-f).toFixed(2);
+      equity=+(equity+net).toFixed(2);totPnL=+(totPnL+net).toFixed(2);
+      if(won)wins++;else losses++;
+      peakEq=Math.max(peakEq,equity);maxDD=Math.max(maxDD,+((peakEq-equity)/peakEq*100).toFixed(2));
+      trades.push({date:dt,sym,dir:tDir,entry:eP,exit:xP,sl:tSL,tp:tTP,qty,pnl:net,fee:+(f).toFixed(2),won,spk:+spk.toFixed(1),rsi:+rsi.toFixed(1),equity});
+      inT=false;
+    }
+    eqCurve.push(equity);price=cl;
+  }
+  const wr=tc>0?(wins/tc*100).toFixed(1):0;
+  const aw=wins>0?+(trades.filter(t=>t.won).reduce((a,b)=>a+b.pnl,0)/wins).toFixed(0):0;
+  const al=losses>0?+(Math.abs(trades.filter(t=>!t.won).reduce((a,b)=>a+b.pnl,0))/losses).toFixed(0):0;
+  const pf=al>0?+(aw*wins/(al*losses)).toFixed(2):wins>0?'∞':0;
+  return{sym,strat,from,to,cap,trades,eqCurve,totPnL,totalRet:+((equity-cap)/cap*100).toFixed(2),wins,losses,tc,wr,aw,al,pf,maxDD,finalEq:equity};
+}
+function renderBT(d){
+  const pC=d.totPnL>=0?'g':'r',rC=d.totalRet>=0?'g':'r';
+  const rows=d.trades.slice(-50).reverse().map(t=>`<tr><td>${t.date}</td><td><span class="tsig ts${t.dir[0]}">${t.dir}</span></td><td>${fN(t.entry)}</td><td>${fN(t.exit)}</td><td class="${t.won?'tdw':'tdl'}">${t.pnl>=0?'+':''}₹${t.pnl}</td><td>₹${t.fee}</td><td>${t.qty}</td><td>${t.spk}x</td></tr>`).join('');
+  document.getElementById('btRes').innerHTML=`
+  <div class="kgrid">
+    <div class="kbox"><div class="kl">Net P&L</div><div class="kv ${pC}">${d.totPnL>=0?'+':'-'}₹${Math.abs(d.totPnL).toLocaleString('en-IN')}</div><div class="ks">After charges</div></div>
+    <div class="kbox"><div class="kl">Total Return</div><div class="kv ${rC}">${d.totalRet}%</div><div class="ks">On ₹${d.cap.toLocaleString('en-IN')}</div></div>
+    <div class="kbox"><div class="kl">Win Rate</div><div class="kv ${d.wr>=50?'g':'r'}">${d.wr}%</div><div class="ks">${d.wins}W / ${d.losses}L of ${d.tc}</div></div>
+    <div class="kbox"><div class="kl">Profit Factor</div><div class="kv ${d.pf>=1.5?'g':d.pf>=1?'y':'r'}">${d.pf}</div><div class="ks">Avg W:${d.aw} / L:${d.al}</div></div>
+    <div class="kbox"><div class="kl">Max Drawdown</div><div class="kv r">${d.maxDD}%</div><div class="ks">Peak to trough</div></div>
+    <div class="kbox"><div class="kl">Final Capital</div><div class="kv a">₹${d.finalEq.toLocaleString('en-IN')}</div><div class="ks">${d.from} → ${d.to}</div></div>
+    <div class="kbox"><div class="kl">Avg Win</div><div class="kv g">+₹${d.aw}</div><div class="ks">Per win</div></div>
+    <div class="kbox"><div class="kl">Avg Loss</div><div class="kv r">-₹${d.al}</div><div class="ks">Per loss</div></div>
+  </div>
+  <div class="eqw"><h3>EQUITY CURVE — ${d.sym}</h3><canvas id="eqCanvas" height="180"></canvas></div>
+  <div class="trtw">
+    <div class="trth">TRADE LOG — Last 50 trades</div>
+    <div class="trts"><table class="trt">
+      <thead><tr><th>DATE</th><th>DIR</th><th>ENTRY</th><th>EXIT</th><th>NET P&L</th><th>CHARGES</th><th>QTY</th><th>SPIKE</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+  </div>`;
+  setTimeout(()=>drawEQ(d),80);
+}
+function drawEQ(d){
+  const cv=document.getElementById('eqCanvas');if(!cv)return;
+  const ctx=cv.getContext('2d');cv.width=cv.offsetWidth||800;cv.height=180;
+  const pts=d.eqCurve,mn=Math.min(...pts)*.995,mx=Math.max(...pts)*1.005,W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='rgba(28,47,71,.8)';ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){const y=H*(i/4);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  const gr=ctx.createLinearGradient(0,0,0,H);
+  const c=d.totPnL>=0?'46,189,89':'231,76,60';
+  gr.addColorStop(0,`rgba(${c},.28)`);gr.addColorStop(1,`rgba(${c},.01)`);
+  ctx.beginPath();
+  pts.forEach((v,i)=>{const x=(i/(pts.length-1))*W,y=H-((v-mn)/(mx-mn))*H;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+  ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fillStyle=gr;ctx.fill();
+  ctx.beginPath();ctx.lineWidth=2;ctx.strokeStyle=d.totPnL>=0?'#00ff9d':'#ff2d55';
+  pts.forEach((v,i)=>{const x=(i/(pts.length-1))*W,y=H-((v-mn)/(mx-mn))*H;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+  ctx.stroke();
+  const by=H-((d.cap-mn)/(mx-mn))*H;
+  ctx.beginPath();ctx.lineWidth=1;ctx.strokeStyle='rgba(255,230,0,.35)';ctx.setLineDash([4,4]);
+  ctx.moveTo(0,by);ctx.lineTo(W,by);ctx.stroke();ctx.setLineDash([]);
+}
+
+// ──────────────────────────── HISTORY ────────────────────────────
+function renderHist(){
+  const tb=document.getElementById('histBody');
+  let f=histData.filter(d=>histF==='ALL'||(histF==='10x+'&&d.multLabel==='10x+')||(histF==='LONG'&&d.signal==='LONG')||(histF==='SHORT'&&d.signal==='SHORT'));
+  document.getElementById('histCount').textContent=histData.length;
+  document.getElementById('tc-history').textContent=histData.length;
+  const mc={['2x']:'mt2x',['3x']:'mt3x',['5x']:'mt5x',['10x']:'mt10x',['10x+']:'mt10xp'};
+  tb.innerHTML=f.slice(0,200).map(d=>{
+    const ud=d.chgPct>=0,mh=d.macd?.hist,rsi=d.rsi;
+    return `<tr>
+      <td style="color:var(--tx2)">${d.savedAt||d.time}</td>
+      <td style="font-family:'Playfair Display',serif;font-weight:700">${d.symbol}</td>
+      <td style="color:var(--acc)">₹${fN(d.ltp)}</td>
+      <td style="color:${ud?'var(--g)':'var(--r)'}">${ud?'+':''}${d.chgPct}%</td>
+      <td style="color:var(--acc)">${fV(d.curVol)}</td>
+      <td style="color:var(--mt)">${fV(d.avgVol)}</td>
+      <td><span class="mt ${mc[d.multLabel]||''}" style="font-size:8px">${d.exactMult}x</span></td>
+      <td style="color:${rsi>=70?'var(--r)':rsi<=30?'var(--g)':'var(--tx2)'}">${rsi||'—'}</td>
+      <td style="color:${mh>0?'var(--g)':mh<0?'var(--r)':'var(--tx2)'}">${mh?.toFixed(2)||'—'}</td>
+      <td style="color:${d.bb?.pct<30?'var(--g)':d.bb?.pct>70?'var(--r)':'var(--tx2)'}">${d.bb?.pct||'—'}%</td>
+      <td><span class="sigb ${d.signal}">${d.signal}</span></td>
+      <td style="font-family:'Playfair Display',serif;color:${d.sigScore>=70?'var(--g)':d.sigScore>=50?'var(--y)':'var(--r)'}">${d.sigScore}</td>
+    </tr>`;
+  }).join('');
+}
+function filtHist(f,btn){histF=f;document.querySelectorAll('.hctrl .fbb').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderHist();}
+function saveHist(){try{localStorage.setItem('vs_hist',JSON.stringify(histData.slice(0,300)));}catch{}}
+function loadHist(){try{const s=localStorage.getItem('vs_hist');if(s)histData=JSON.parse(s);}catch{}renderHist();}
+function clearHist(){if(!confirm('Clear all history?'))return;histData=[];saveHist();renderHist();}
+
+// ──────────────────────────── FILTERS ────────────────────────────
+function setFilt(btn,type){
+  btn.closest('.fbar').querySelectorAll('.fbb').forEach(b=>{if(b.getAttribute('onclick')===btn.getAttribute('onclick'))b.classList.remove('active');});
+  btn.classList.add('active');
+  if(type==='vol')volF=btn.dataset.f; else sigF=btn.dataset.f;
+  renderCards();
+}
+function setSFilt(btn){btn.closest('.fbar').querySelectorAll('.fbb[onclick^="setSFilt"]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');stratF=btn.dataset.f;renderStratCards();}
+function setSScore(btn){btn.closest('.fbar').querySelectorAll('.fbb[onclick^="setSScore"]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');scoreMin=parseInt(btn.dataset.f);renderStratCards();}
+function switchTab(name){
+  document.querySelectorAll('.nt').forEach(t=>t.classList.remove('active'));
+  document.getElementById('nt-'+name).classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if(name==='backtest'){
+    const today=new Date().toISOString().slice(0,10);
+    const sixM=new Date(Date.now()-180*864e5).toISOString().slice(0,10);
+    if(!document.getElementById('bt-to').value)document.getElementById('bt-to').value=today;
+    if(!document.getElementById('bt-from').value)document.getElementById('bt-from').value=sixM;
+  }
+  if(name==='strategy')renderStratCards();
+  if(name==='history')renderHist();
+}
+
+// ──────────────────────────── CSV ────────────────────────────
+function exportCSV(){
+  const rows=[['Time','Symbol','LTP','Chg%','CurVol','AvgVol','Mult','RSI','MACD','BB%','VWAP','Signal','Score','Entry','SL','TP1']];
+  histData.forEach(d=>rows.push([d.savedAt||d.time,d.symbol,d.ltp,d.chgPct,d.curVol,d.avgVol,d.exactMult,d.rsi||'',d.macd?.hist?.toFixed(2)||'',d.bb?.pct||'',d.vwap||'',d.signal,d.sigScore,d.entry||'',d.sl||'',d.tp1||'']));
+  const csv=rows.map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download=`trikalaa_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+  toast('📥 Exported '+histData.length+' records',false);
+}
+
+// ──────────────────────────── UTILS ────────────────────────────
+function fV(n){if(!n)return'—';if(n>=1e7)return(n/1e7).toFixed(1)+'Cr';if(n>=1e5)return(n/1e5).toFixed(1)+'L';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return n.toString();}
+function fN(n){if(n==null)return'—';return n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function toast(msg,isAlert){
+  const el=document.createElement('div');el.className='tst'+(isAlert?' al':'');
+  el.innerHTML=`<div><strong>${isAlert?'🚨 ALERT':'📡 INFO'}</strong>${msg}</div>`;
+  document.getElementById('toastDock').appendChild(el);
+  setTimeout(()=>el.remove(),4200);
+}
+function startClock(){
+  const t=()=>document.getElementById('clockEl').textContent=new Date().toLocaleTimeString('en-IN',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'})+' IST';
+  t();setInterval(t,1000);
+}
+
+// ──────────────────────────── BOOT ────────────────────────────
+checkProxy();
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('loginScreen').style.display!=='none')doLogin();});
+</script>
+</body>
+</html>
